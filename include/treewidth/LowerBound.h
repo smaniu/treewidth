@@ -66,16 +66,14 @@ public:
     while(!strategy.empty()){
       unsigned long node = strategy.get_next();
       u = u+1;
-      boost::unordered_flat_set<unsigned long> neigh = graph->get_neighbours(node);
+      Graph::NodeList neigh = graph->copy_neighbours(node);
       treewidth = std::max(treewidth,neigh.size());
       //getting the neighbour with least overlap
       unsigned long min_v = 0;
       unsigned long min_ovl = neigh.size();
       //std::cout<<"2 point\n";
       for(auto v:neigh){
-        unsigned long ovl = 0;
-        for(auto nv:graph->get_neighbours(v))
-          if(neigh.find(nv)!=neigh.end()) ovl++;
+        unsigned long ovl = graph->common_neighbours(v,node);
         if(min_ovl>=ovl){
           min_v = v;
           min_ovl = ovl;

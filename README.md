@@ -19,8 +19,8 @@ The output binary is *build/treedecomp*.
 
 ## Dependencies
 
-The code needs the Boost C++ library headers, and specifically the Fibonacci
-heap implementation (no Boost library is linked). CMake locates them via
+The code needs the Boost C++ library headers (1.81 or later), and specifically
+the flat hash map (no Boost library is linked). CMake locates them via
 `find_package(Boost)`; on Debian/Ubuntu install them with `apt-get install
 libboost-dev`; on macOS with `brew install boost`.
 

@@ -1,6 +1,7 @@
 #ifndef MCSPermutationStrategy_h
 #define MCSPermutationStrategy_h
 
+#include <utility>
 #include <vector>
 
 #include "PermutationStrategy.h"
@@ -14,41 +15,32 @@
 class MCSPermutationStrategy: public PermutationStrategy{
 public:
   void init_permutation(Graph& graph) override{
-    clear();
     unsigned long num_nodes = graph.number_nodes();
     //the queue is first used for the visit; as the smallest value comes first,
     //the value is the number of nodes minus the number of visited neighbours
-    for(auto node:graph.get_nodes()) push(node, num_nodes);
-    std::vector<unsigned long> visited;
+    std::vector<NodeQueue::entry> entries;
+    entries.reserve(num_nodes);
+    for(auto node:graph.get_nodes())
+      entries.push_back({num_nodes, node, graph.index_of(node)});
+    queue.assign(std::move(entries));
+    std::vector<NodeQueue::entry> visited;
     visited.reserve(num_nodes);
     while(!empty()){
-      unsigned long node = get_next();
-      visited.push_back(node);
-      for(auto neighbour:graph.get_neighbours(node)){
-        auto it = queue_nodes.find(neighbour);
-        if(it==queue_nodes.end()) continue;
-        node_type nstruct = *(it->second);
-        nstruct.val--;
-        queue.update(it->second, nstruct);
-      }
+      unsigned long node = queue.pop();
+      visited.push_back({num_nodes-visited.size(), node, graph.index_of(node)});
+      graph.for_each_neighbour_index(node, [&](Graph::index_t i){
+        if(queue.contains(i)) queue.update(i, queue.value(i)-1);
+      });
     }
-    for(unsigned long i=0;i<visited.size();i++) push(visited[i], num_nodes-i);
+    queue.assign(std::move(visited));
   }
 
-  void recompute(const boost::unordered_flat_set<unsigned long>&, Graph&) override{}
+  void recompute(const Graph::NodeList&, Graph&) override{}
 
 protected:
   //Not used, as the values come from the visit
   unsigned long compute_statistic(unsigned long, Graph&, bool = false) override{
     return 0;
-  }
-
-private:
-  void push(unsigned long node, unsigned long val){
-    node_type nstruct;
-    nstruct.id = node;
-    nstruct.val = val;
-    queue_nodes[node] = queue.push(nstruct);
   }
 };
 

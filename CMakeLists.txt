@@ -6,8 +6,8 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
   set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
 endif()
 
-# Header-only: Boost provides the Fibonacci heap only; no library is linked.
-find_package(Boost REQUIRED)
+# Header-only: Boost provides the flat hash map only (since 1.81); no library is linked.
+find_package(Boost 1.81 REQUIRED)
 
 # The project's own header-only code, exposed as an INTERFACE target that both
 # the executable and the tests consume.

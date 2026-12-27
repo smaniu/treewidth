@@ -30,14 +30,12 @@ public:
     //building the first permutation
     strategy.init_permutation(graph);
     unsigned long node = strategy.get_next();
-    boost::unordered_flat_set<unsigned long> neigh = graph.get_neighbours(node);
+    Graph::NodeList neigh = graph.copy_neighbours(node);
     //getting the neighbour with least overlap
     unsigned long min_v = 0;
     unsigned long min_ovl = neigh.size();
     for(auto v:neigh){
-      unsigned long ovl = 0;
-      for(auto nv:graph.get_neighbours(v))
-        if(graph.has_edge(node,nv)) ovl++;
+      unsigned long ovl = graph.common_neighbours(v,node);
       if(min_ovl>=ovl){
         min_v = v;
         min_ovl = ovl;

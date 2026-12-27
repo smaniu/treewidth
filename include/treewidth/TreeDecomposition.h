@@ -47,13 +47,14 @@ public:
     while(max_bag<graph.number_nodes()&&!strategy.empty()){
       //getting the next node
       unsigned long node = strategy.get_next();
+      //we stop as soon as we find a bigger bag, in case of partial decomposition;
+      //  tested before removing the node, which must stay in the core bag
+      if(partial_degree!=0&&graph.get_neighbours(node).size()>partial_degree) break;
       //removing the node from the graph and getting its neighbours
       boost::unordered_flat_set<unsigned long> neigh = graph.remove_node(node);
       unsigned long width = neigh.size();
       unsigned long prev_max_bag = max_bag;
       unsigned long new_max_bag = std::max(width,max_bag);
-      //we stop as soon as we find a bigger bag, in case of partial decomposition
-      if(partial_degree!=0&&new_max_bag>partial_degree) break;
       if(new_max_bag!=prev_max_bag){
         stat << prev_max_bag << "\t" << graph.number_nodes() <<"\t"\
           << graph.number_edges() << "\t" <<\

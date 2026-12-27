@@ -58,6 +58,10 @@ The parameters are:
 * *partial_degree* is the maximum degree at which the decomposition will stop;
   in this case, the output files will contain a partial decomposition -- this is
   useful for large graphs (only for upper bounds)
+
+To see how a partial decomposition behaves at every width, in a single run, use:
+
+    ./treedecomp --profile <graph_file> [<method>]
  
 ## Output
 
@@ -88,6 +92,28 @@ the tree node, *node_list* is a whitespace delimited list of the nodes,
 *parent_id* is the id of the parent of the node in the tree, *num_children* is
 the number of child nodes in the tree, and *child_list* is the list of their ids
 (if any).
+
+## Profile
+
+With *--profile*, the output is a file named *<graph>.<method>.profile*, having a
+header line and then one tab-separated line for each width at which the core (the
+graph left by the partial decomposition of that width) changes. For a width
+between two lines, the line of the smaller one applies. The columns are:
+
+* *width* is the width of the partial decomposition
+* *core_edges* and *core_edges_ratio* are the number of edges in the core, and
+  its ratio to the edges of the original graph. The fill edges added by the
+  decomposition are counted, so the ratio can be greater than 1
+* *core_nodes* and *core_nodes_ratio* are the same for the nodes
+* *fringe_height* is the height of the elimination forest of the eliminated nodes
+  (the fringe), an upper bound on their tree-depth
+* *fringe_components* and *largest_component* are the number of connected
+  components of the fringe, and the number of nodes of the largest one
+
+The core gets denser as nodes are eliminated, so on many graphs its number of edges
+decreases and then increases again, sometimes above that of the original graph. The
+width having the core with the fewest edges is printed at the end of the run. In the last line the width is the upper bound on
+the treewidth, the core is empty, and the fringe is the entire graph.
 
 # Datasets
 

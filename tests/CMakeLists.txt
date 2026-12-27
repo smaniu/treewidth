@@ -6,6 +6,7 @@ add_executable(treewidth_tests
   catch_main.cpp
   test_graph.cpp
   test_upper.cpp
+  test_profile.cpp
   test_lower.cpp
   test_serialization.cpp)
 target_link_libraries(treewidth_tests PRIVATE treewidth_lib catch2)

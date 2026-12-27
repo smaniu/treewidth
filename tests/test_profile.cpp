@@ -71,8 +71,7 @@ TEST_CASE("fill edges count, so a core can have more edges than the graph") {
 }
 
 TEST_CASE("profile covers disconnected graphs") {
-  Graph g = cycle(4);
-  for (auto e : collect_edges(path(3))) g.add_edge(10 + e.first, 10 + e.second);
+  Graph g = cycle_and_path();
   DegreePermutationStrategy s;
   EliminationProfile profile(g, s);
   REQUIRE(profile.compute() == 2);
@@ -154,12 +153,23 @@ TEST_CASE("profile matches the partial decomposition of every width") {
     irregular.add_edge(i, (i * i + 3) % 41 == i ? i + 1 : (i * i + 3) % 41);
   }
   for (const Graph& g : {clique(6), path(7), cycle(6), grid(3, 3), grid(5, 5),
-                         grid(4, 7), sample_two_triangles(), irregular}) {
+                         grid(4, 7), sample_two_triangles(), cycle_and_path(), irregular}) {
     check_against_decomposition<DegreePermutationStrategy>(g);
     check_against_decomposition<FillInPermutationStrategy>(g);
     check_against_decomposition<DegreeFillInPermutationStrategy>(g);
     check_against_decomposition<MCSPermutationStrategy>(g);
   }
+}
+
+TEST_CASE("last height counts the remaining nodes above the fringe") {
+  // A path of 3 nodes hanging from a clique of 5. The path is eliminated first,
+  // then one node of the clique; the other 4 are on top of the path.
+  Graph g = clique(5);
+  g.add_edge(4, 5); g.add_edge(5, 6); g.add_edge(6, 7);
+  DegreePermutationStrategy s;
+  EliminationProfile profile(g, s);
+  REQUIRE(profile.compute() == 4);
+  REQUIRE(profile.get_points().back().fringe_height == 7);
 }
 
 TEST_CASE("profile output lists edges first, then nodes") {

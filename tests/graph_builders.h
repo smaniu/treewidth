@@ -49,6 +49,13 @@ inline Graph sample_two_triangles() {
   return g;
 }
 
+// Two components: a cycle and a path, with a gap in the ids.
+inline Graph cycle_and_path() {
+  Graph g = cycle(4);
+  g.add_edge(10, 11); g.add_edge(11, 12);
+  return g;
+}
+
 // Snapshot the edge set (as ordered pairs) before a destructive decomposition.
 inline std::set<std::pair<unsigned long, unsigned long>>
 collect_edges(const Graph& g) {

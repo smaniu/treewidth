@@ -2,6 +2,7 @@
 #define TreeDecomposition_h
 
 #include <vector>
+#include <iostream>
 #include <ostream>
 #include <sstream>
 #include <string>
@@ -49,19 +50,18 @@ public:
       unsigned long node = strategy.get_next();
       //we stop as soon as we find a bigger bag, in case of partial decomposition;
       //  tested before removing the node, which must stay in the core bag
-      if(partial_degree!=0&&graph.get_neighbours(node).size()>partial_degree) break;
-      //removing the node from the graph and getting its neighbours
-      boost::unordered_flat_set<unsigned long> neigh = graph.remove_node(node);
-      unsigned long width = neigh.size();
-      unsigned long prev_max_bag = max_bag;
-      unsigned long new_max_bag = std::max(width,max_bag);
-      if(new_max_bag!=prev_max_bag){
-        stat << prev_max_bag << "\t" << graph.number_nodes() <<"\t"\
+      unsigned long width = graph.get_neighbours(node).size();
+      if(partial_degree!=0&&width>partial_degree) break;
+      //the core of the current width is the graph before a wider node goes
+      if(width>max_bag){
+        stat << max_bag << "\t" << graph.number_nodes() <<"\t"\
           << graph.number_edges() << "\t" <<\
           (double)graph.number_nodes()/original_nodes << "\t" <<\
           (double)graph.number_edges()/original_edges << "\n";
+        max_bag = width;
       }
-      max_bag=new_max_bag;
+      //removing the node from the graph and getting its neighbours
+      boost::unordered_flat_set<unsigned long> neigh = graph.remove_node(node);
       //filling missing edges between the neighbours and recomputing statistics
       //  for relevant nodes in the graph (the neighbours, most of the time)
       graph.fill(neigh);
@@ -86,7 +86,9 @@ public:
     //adding the remaining graph to the decomposition
     Bag bag = Bag(bag_id, graph.get_nodes());
     bags.push_back(bag);
-    treewidth = std::max(max_bag,graph.number_nodes()-1);
+    //the last bag can be empty, if the graph has no edges
+    treewidth = graph.number_nodes()==0?max_bag:\
+      std::max(max_bag,graph.number_nodes()-1);
     std::cout << std::string(progress.length(),'\b') << std::flush;
     std::cout << "100% " << std::flush;
     return treewidth;

@@ -20,6 +20,8 @@ protected:
     boost::heap::fibonacci_heap<node_type>::handle_type> queue_nodes;
 
 public:
+  virtual ~PermutationStrategy() = default;
+
   //Clears any residual queue state. init_permutation() calls this itself, but
   //it is also exposed for callers that need to reset the queue explicitly.
   void clear(){
@@ -34,7 +36,7 @@ public:
   //would otherwise leave stale entries that desync the queue from this graph --
   //get_next() would return a node absent from it (get_neighbours assertion /
   //empty-set fallback).
-  void init_permutation(Graph& graph){
+  virtual void init_permutation(Graph& graph){
     clear();
     for(auto node:graph.get_nodes()){
       node_type nstruct;

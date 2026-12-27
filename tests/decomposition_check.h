@@ -1,9 +1,10 @@
 #ifndef TEST_DECOMPOSITION_CHECK_H
 #define TEST_DECOMPOSITION_CHECK_H
 
-// Parses the serialized `.dec` output and validates the three tree-decomposition
-// properties: vertex coverage, edge coverage, and the running-intersection
-// property (bags containing a given vertex form a connected subtree).
+// Parses the serialized `.dec` output and validates that the bags form one tree,
+// and the three tree-decomposition properties: vertex coverage, edge coverage,
+// and the running-intersection property (bags containing a given vertex form a
+// connected subtree).
 
 #include <algorithm>
 #include <queue>
@@ -114,11 +115,33 @@ inline bool running_intersection(const ParsedDecomp& d) {
   return true;
 }
 
+// One tree, rooted at the last bag (the only one being its own parent), whose
+// lists of children agree with the parents. Parents always come later, so there
+// is no cycle.
+inline bool is_rooted_tree(const ParsedDecomp& d) {
+  const size_t k = d.bags.size();
+  if (k == 0 || d.bags[k - 1].parent != k - 1) return false;
+  std::vector<std::vector<unsigned long>> children(k);
+  for (size_t i = 0; i < k; i++) {
+    if (d.bags[i].id != i) return false;
+    if (i + 1 == k) break;
+    size_t p = d.bags[i].parent;
+    if (p <= i || p >= k) return false;
+    children[p].push_back(i);
+  }
+  for (size_t i = 0; i < k; i++) {
+    std::vector<unsigned long> listed = d.bags[i].children;
+    std::sort(listed.begin(), listed.end());
+    if (listed != children[i]) return false;
+  }
+  return true;
+}
+
 inline bool is_valid_tree_decomposition(
     const ParsedDecomp& d,
     const std::set<std::pair<unsigned long, unsigned long>>& edges,
     const std::set<unsigned long>& verts) {
-  return covers_all_vertices(d, verts) && covers_all_edges(d, edges) &&
+  return is_rooted_tree(d) && covers_all_vertices(d, verts) && covers_all_edges(d, edges) &&
          running_intersection(d);
 }
 

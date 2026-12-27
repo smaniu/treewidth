@@ -1,5 +1,7 @@
 #include <iostream>
 #include <sstream>
+#include <string>
+#include <vector>
 
 #include "catch.hpp"
 #include "Graph.h"
@@ -34,18 +36,12 @@ TEST_CASE("upper bound never exceeds N-1 (N = number of nodes)") {
 }
 
 // Golden treewidth values (first line of the .dec output) pinned per method on
-// the CLI baseline graph. Method 3 (MCS) used to run through a by-value
-// recompute() override that silently fell back to the base-class statistic
-// (a no-op override bug); MCSPermutationStrategy::recompute now genuinely
-// overrides the base and the MCS-specific logic is live. The pinned width of
-// 3 was verified unchanged across the fix (ties break the same way), so this
-// remains the correct golden value -- it is no longer pinning known-buggy
-// behavior, it is pinning the fixed, intended behavior.
+// the CLI baseline graph. The graph is chordal, so all methods are exact.
 TEST_CASE("golden treewidth per method on the sample graph") {
   { DegreePermutationStrategy s;       REQUIRE(upper_tw(sample_two_triangles(), s) == 2); }
   { FillInPermutationStrategy s;       REQUIRE(upper_tw(sample_two_triangles(), s) == 2); }
   { DegreeFillInPermutationStrategy s; REQUIRE(upper_tw(sample_two_triangles(), s) == 2); }
-  { MCSPermutationStrategy s;          REQUIRE(upper_tw(sample_two_triangles(), s) == 3); }
+  { MCSPermutationStrategy s;          REQUIRE(upper_tw(sample_two_triangles(), s) == 2); }
 }
 
 TEST_CASE("min-degree output is a valid tree decomposition") {
@@ -66,6 +62,7 @@ TEST_CASE("min-degree output is a valid tree decomposition") {
   check(cycle(6));
   check(grid(3, 3));
   check(sample_two_triangles());
+  check(cycle_and_path());
 }
 
 // Regression: decompose(partial_degree) used to remove the chosen node before
@@ -101,7 +98,7 @@ static void check_partial(const Graph& g, unsigned long partial) {
 
 TEST_CASE("partial decomposition stopped early is a valid tree decomposition") {
   for (const Graph& g : {clique(6), cycle(6), grid(3, 3), grid(5, 5),
-                         sample_two_triangles()})
+                         sample_two_triangles(), cycle_and_path()})
     for (unsigned long partial = 1; partial <= 5; partial++) {
       check_partial<DegreePermutationStrategy>(g, partial);
       check_partial<FillInPermutationStrategy>(g, partial);
@@ -120,4 +117,33 @@ TEST_CASE("partial decomposition keeps the whole core in the last bag") {
   REQUIRE(d2.bags.size() == 5);
   REQUIRE(d2.bags.back().nodes.size() == 21);
   REQUIRE(d2.treewidth == 20);
+}
+
+TEST_CASE("upper bound of a graph without edges is 0") {
+  Graph g;
+  { DegreePermutationStrategy s; REQUIRE(upper_tw(g, s) == 0); }
+  g.add_node(1);
+  g.add_node(2);
+  { DegreePermutationStrategy s; REQUIRE(upper_tw(g, s) == 0); }
+}
+
+// The rows of the .stat output give the core left at each width: the 5x5 grid
+// itself at width 0, and the grid without its corners at width 2.
+TEST_CASE("statistics describe the core, for full and partial runs") {
+  for (unsigned long partial : {0, 2, 3}) {
+    CAPTURE(partial);
+    Graph g = grid(5, 5);
+    DegreePermutationStrategy s;
+    TreeDecomposition dec(g, s);
+    dec.decompose(partial);
+    std::istringstream in(dec.get_stat());
+    std::string line;
+    for (auto expected : {std::vector<unsigned long>{0, 25, 40}, {2, 21, 36}}) {
+      REQUIRE(std::getline(in, line));
+      std::istringstream row(line);
+      unsigned long width, nodes, edges;
+      row >> width >> nodes >> edges;
+      REQUIRE(std::vector<unsigned long>{width, nodes, edges} == expected);
+    }
+  }
 }

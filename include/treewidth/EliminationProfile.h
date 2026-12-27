@@ -2,6 +2,7 @@
 #define EliminationProfile_h
 
 #include <algorithm>
+#include <cassert>
 #include <ostream>
 #include <vector>
 
@@ -94,9 +95,9 @@ public:
     //what remains fits in one bag: at this width the core is empty and the
     //fringe is the whole graph. The remaining nodes are not eliminated one by
     //one (they can be many, and dense); each of their connected components is
-    //taken as a chain
-    unsigned long left = graph.number_nodes();
-    treewidth = left==0?max_width:std::max(max_width, left-1);
+    //taken as a chain, so that the height of this last point is only an upper
+    //bound on the height of the elimination forest
+    treewidth = max_width;
     boost::unordered_flat_set<unsigned long> visited;
     for(auto start:graph.get_nodes()){
       if(!visited.insert(start).second) continue;
@@ -125,8 +126,10 @@ public:
     return points;
   }
 
-  //The point whose core has the fewest edges, among the non-empty cores
+  //The point whose core has the fewest edges, among the non-empty cores; needs
+  //a profile computed on a graph having at least one edge
   const ProfilePoint& smallest_core() const{
+    assert(points.size()>1);
     return *std::min_element(points.begin(), points.end()-1,\
       [](const ProfilePoint& a, const ProfilePoint& b){
         return a.core_edges<b.core_edges;

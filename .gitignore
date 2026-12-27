@@ -13,4 +13,5 @@
 *.dec
 *.stat
 *.lb
+*.profile
 .DS_Store

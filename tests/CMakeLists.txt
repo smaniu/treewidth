@@ -5,6 +5,7 @@ target_include_directories(catch2 INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}")
 add_executable(treewidth_tests
   catch_main.cpp
   test_graph.cpp
+  test_strategies.cpp
   test_upper.cpp
   test_profile.cpp
   test_lower.cpp
@@ -12,3 +13,7 @@ add_executable(treewidth_tests
 target_link_libraries(treewidth_tests PRIVATE treewidth_lib catch2)
 
 add_test(NAME treewidth_tests COMMAND treewidth_tests)
+
+# Runs the executable itself: arguments, input files, output files, exit codes.
+add_test(NAME command_line
+  COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/test_command_line.sh" $<TARGET_FILE:treedecomp>)

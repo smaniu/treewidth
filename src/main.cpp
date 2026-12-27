@@ -4,6 +4,7 @@
 #include <sstream>
 #include <string>
 #include <memory>
+#include <utility>
 #include <vector>
 
 #include "common.h"
@@ -63,6 +64,7 @@ bool load_graph(const std::string& file_name, Graph& graph){
   }
   std::string line;
   unsigned long src, tgt, line_number = 0;
+  std::vector<std::pair<unsigned long, unsigned long>> edges;
   while(std::getline(file, line)){
     line_number++;
     if(line.find_first_not_of(" \t\r")==std::string::npos) continue;
@@ -71,12 +73,13 @@ bool load_graph(const std::string& file_name, Graph& graph){
         line_number << " is not an edge: node1 <TAB> node2" << std::endl;
       return false;
     }
-    if(src!=tgt) graph.add_edge(src, tgt);
+    if(src!=tgt) edges.emplace_back(src, tgt);
   }
   if(!file.eof()){
     std::cerr << std::endl << "error: cannot read " << file_name << std::endl;
     return false;
   }
+  graph.add_edges(edges);
   if(graph.number_nodes()==0){
     std::cerr << std::endl << "error: no edges in " << file_name << std::endl;
     return false;

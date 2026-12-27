@@ -5,6 +5,7 @@ target_include_directories(catch2 INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}")
 add_executable(treewidth_tests
   catch_main.cpp
   test_graph.cpp
+  test_representation.cpp
   test_strategies.cpp
   test_upper.cpp
   test_profile.cpp

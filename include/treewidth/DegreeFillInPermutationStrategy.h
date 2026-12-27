@@ -17,11 +17,8 @@
 class DegreeFillInPermutationStrategy: public FillInPermutationStrategy{
   
 protected:
-  unsigned long compute_statistic(unsigned long node, Graph& graph,\
-                                  bool = false){
-    unsigned long rtval = 0;
-    if(graph.has_neighbours(node)) rtval = graph.get_neighbours(node).size();
-    return rtval+FillInPermutationStrategy::compute_statistic(node,graph);
+  unsigned long value(Graph::index_t index, const Graph& graph) const override{
+    return graph.degree_at(index)+graph.fill_in(index);
   }
 };
 

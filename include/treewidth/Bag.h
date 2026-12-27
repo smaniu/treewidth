@@ -1,10 +1,10 @@
 #ifndef Bag_h
 #define Bag_h
 
-#include <unordered_set>
-#include <boost/unordered/unordered_flat_set.hpp>
-#include <vector>
+#include <charconv>
 #include <ostream>
+#include <string>
+#include <vector>
 
 //A node in the tree deocomposition
 class Bag{
@@ -14,11 +14,9 @@ private:
   unsigned long parent=0;
   std::vector<unsigned long> children;
 public:
-  Bag(unsigned long id, const boost::unordered_flat_set<unsigned long> &nodeset){
-    this->id = id;
-    nodes.reserve(nodeset.size());
-    for(unsigned long node:nodeset) nodes.push_back(node);
-  }
+  template<class Nodes>
+  Bag(unsigned long id, const Nodes& nodeset) :\
+    id(id), nodes(nodeset.begin(), nodeset.end()) {}
   
   void set_parent(unsigned long parent){
     this->parent = parent;
@@ -32,20 +30,28 @@ public:
     return nodes;
   }
   
-  friend std::ostream& operator<<(std::ostream& out, Bag& bag);
+  friend std::ostream& operator<<(std::ostream& out, const Bag& bag);
   
 };
 
-inline std::ostream& operator<<(std::ostream& out, Bag& bag){
-  out << bag.id << "\n";
-  out << bag.nodes.size() << "\n";
-  for(auto node:bag.nodes) out << node << "\t";
-  out << "\n";
-  out << bag.parent << "\n";
-  out << bag.children.size() << "\n";
-  for(auto node:bag.children) out << node << "\t";
-  if(bag.children.size()>0) out << "\n";
-  return out;
+//The numbers are put in one string first: there can be millions of them, and
+//writing each one to the stream is slow
+inline std::ostream& operator<<(std::ostream& out, const Bag& bag){
+  std::string text;
+  auto add = [&](unsigned long number, char separator){
+    char digits[24];
+    text.append(digits, std::to_chars(digits, digits+24, number).ptr);
+    text.push_back(separator);
+  };
+  add(bag.id, '\n');
+  add(bag.nodes.size(), '\n');
+  for(auto node:bag.nodes) add(node, '\t');
+  text.push_back('\n');
+  add(bag.parent, '\n');
+  add(bag.children.size(), '\n');
+  for(auto node:bag.children) add(node, '\t');
+  if(bag.children.size()>0) text.push_back('\n');
+  return out.write(text.data(), text.size());
 }
 
 #endif /* Bag_h */

@@ -26,14 +26,7 @@ public:
     while(change) {
       //creating the (lower+1)-neighbor improved graph of graph
       change = false;
-      for (auto n1:graph.get_nodes()){
-        for (auto n2:graph.get_nodes()){
-          if (!graph_temp.has_edge(n1,n2)){
-            bool retval = graph.neighbour_improved(lower+1,n1,n2);
-            if (retval&&n1!=n2) graph_temp.add_edge(n1, n2);
-          }
-        }
-      }
+      graph.improve(graph_temp, lower+1);
       //if the lower bound on the improved graph is greater
       //increase the lower bound estimation
       //estimate on a disposable copy: the base bound is destructive, and

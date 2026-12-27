@@ -41,10 +41,9 @@ public:
 			//getting the next node
 			unsigned long node = strategy.get_next();
 			u = u+1;
-			boost::unordered_flat_set<unsigned long> neigh = graph->get_neighbours(node);
+			//Remove the Node
+			Graph::NodeList neigh = graph->remove_node(node);
 			treewidth = std::max(treewidth, neigh.size());
-		//Remove the Node
-		graph->remove_node(node);
 		//recomputing the degrees in the graph
 		strategy.recompute(neigh, *graph);
 		num_node++;

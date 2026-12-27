@@ -146,6 +146,12 @@ private:
   std::vector<unsigned long> ids;
   std::vector<char> present;
   std::vector<index_t> degrees;
+  //the size of the last clique left by eliminate() around the neighbours of a
+  //removed node, for the nodes in it, or 0. If a node has as many neighbours as
+  //there are other nodes in its clique, they are the same, and removing the node
+  //needs no fill edge. No clique misses a node: when one is removed, those of all
+  //its neighbours are replaced
+  std::vector<index_t> clique_sizes;
   unsigned long num_nodes = 0;
   unsigned long num_edges = 0;
 
@@ -185,6 +191,7 @@ private:
     ids.push_back(node);
     present.push_back(1);
     degrees.push_back(0);
+    clique_sizes.push_back(0);
     lists.emplace_back();
     if(tracking){
       triangles.push_back(0);
@@ -328,6 +335,7 @@ private:
     for(index_t n:indices){
       neighbours.ids.push_back(ids[n]);
       degrees[n]--;
+      clique_sizes[n] = 0;
       if(dense) matrix.reset(rows[n], rows[node]);
       else if(lists[n].nodes.size()>2*std::size_t(degrees[n])+8) clean(n);
     }
@@ -562,9 +570,10 @@ public:
   const NodeList& eliminate(unsigned long node){
     adapt();
     index_t i = index_of(node);
-    bool complete = tracking&&fill_in(i)==0;
+    bool complete = degrees[i]+1==clique_sizes[i]||(tracking&&fill_in(i)==0);
     remove(i, eliminated);
     if(!complete) fill_indices(eliminated.indices);
+    for(index_t n:eliminated.indices) clique_sizes[n] = eliminated.size();
     return eliminated;
   }
 

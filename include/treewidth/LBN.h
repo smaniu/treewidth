@@ -26,6 +26,9 @@ public:
     while(change) {
       //creating the (lower+1)-neighbor improved graph of graph
       change = false;
+      //starting again from the graph: the edges added for a smaller bound need
+      //fewer common neighbours, and can increase the treewidth for this one
+      graph_temp = graph;
       graph.improve(graph_temp, lower+1);
       //if the lower bound on the improved graph is greater
       //increase the lower bound estimation
@@ -35,7 +38,6 @@ public:
       Graph graph_temp_eval = graph_temp;
       lower_bound.setGraph(graph_temp_eval);
       unsigned long lower_temp = lower_bound.estimate();
-      //graph_temp = graph;
       if (lower_temp > lower){
         lower = lower+1;
         change = true;

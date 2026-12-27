@@ -27,8 +27,10 @@ public:
     CE contract(graph_temp, lower_bound.getStrategy());
     while(change) {
       change = false;
-      //graph_temp = graph;
       //We need to perform neighbour improvement on graph
+      //starting again from the graph: the edges added for a smaller bound need
+      //fewer common neighbours, and can increase the treewidth for this one
+      graph_temp = graph;
       graph.improve(graph_temp, lower+1);
       Graph graph_temp1 = graph_temp;
       lower_bound.setGraph(graph_temp1);

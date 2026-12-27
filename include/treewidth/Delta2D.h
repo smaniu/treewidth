@@ -57,7 +57,10 @@ private:
       else {
 				node_temp = strategy.get_second_next_delete();
 			}
-      graph_temp.remove_node(node_temp);
+      //the degrees have to be those of the graph left: with the initial ones, the
+      //second node is not the one of second smallest degree, and the bound can be
+      //larger than the treewidth
+      strategy.recompute(graph_temp.remove_node(node_temp), graph_temp);
 		}
 		return treewidth;
 }

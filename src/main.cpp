@@ -1,4 +1,3 @@
-#include <charconv>
 #include <iostream>
 #include <fstream>
 #include <sstream>
@@ -9,6 +8,7 @@
 
 #include "common.h"
 #include "Graph.h"
+#include "GraphFile.h"
 
 //Strategies and decompositions
 #include "PermutationStrategy.h"
@@ -30,60 +30,12 @@
 #include "LBN.h"
 #include "LBNPlus.h"
 
-//Reads a non-negative integer, and moves pos after it
-bool read_number(const char*& pos, const char* end, unsigned long& value){
-  auto result = std::from_chars(pos, end, value);
-  if(result.ec!=std::errc()) return false;
-  pos = result.ptr;
-  return true;
-}
-
-//Reads a line containing an edge: two nodes separated by spaces or tabs
-bool read_edge(const std::string& line, unsigned long& src, unsigned long& tgt){
-  const char* pos = line.data();
-  const char* end = pos+line.size();
-  auto skip_blanks = [&](){
-    const char* start = pos;
-    while(pos!=end&&(*pos==' '||*pos=='\t'||*pos=='\r')) pos++;
-    return pos!=start;
-  };
-  skip_blanks();
-  if(!read_number(pos, end, src)||!skip_blanks()) return false;
-  if(!read_number(pos, end, tgt)) return false;
-  skip_blanks();
-  return pos==end;
-}
-
 //Loads the graph from the file; returns false, after printing the reason, if
 //a line of the file is not an edge, or if there are no edges
 bool load_graph(const std::string& file_name, Graph& graph){
-  std::ifstream file(file_name);
-  if(!file){
-    std::cerr << std::endl << "error: cannot open " << file_name << std::endl;
-    return false;
-  }
-  std::string line;
-  unsigned long src, tgt, line_number = 0;
   std::vector<std::pair<unsigned long, unsigned long>> edges;
-  while(std::getline(file, line)){
-    line_number++;
-    if(line.find_first_not_of(" \t\r")==std::string::npos) continue;
-    if(!read_edge(line, src, tgt)){
-      std::cerr << std::endl << "error: " << file_name << ", line " <<\
-        line_number << " is not an edge: node1 <TAB> node2" << std::endl;
-      return false;
-    }
-    if(src!=tgt) edges.emplace_back(src, tgt);
-  }
-  if(!file.eof()){
-    std::cerr << std::endl << "error: cannot read " << file_name << std::endl;
-    return false;
-  }
+  if(!read_edges(file_name, edges)) return false;
   graph.add_edges(edges);
-  if(graph.number_nodes()==0){
-    std::cerr << std::endl << "error: no edges in " << file_name << std::endl;
-    return false;
-  }
   return true;
 }
 
@@ -102,13 +54,6 @@ bool read_argument(int argc, const char * argv[], int position,\
   if(choices==0) std::cerr << "a non-negative number";
   else std::cerr << "a number between 0 and " << choices-1;
   std::cerr << ", not " << text << std::endl;
-  return false;
-}
-
-//Checks an output file, after opening it and after closing it
-bool check_output(const std::ofstream& file, const std::string& file_name){
-  if(file) return true;
-  std::cerr << std::endl << "error: cannot write " << file_name << std::endl;
   return false;
 }
 

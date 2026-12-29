@@ -29,6 +29,12 @@ endif()
 add_executable(treedecomp src/main.cpp)
 target_link_libraries(treedecomp PRIVATE treewidth_lib)
 
+# The profile of graphs whose core does not fit in memory, and its checker.
+add_executable(profile_implicit src/profile_implicit.cpp)
+target_link_libraries(profile_implicit PRIVATE treewidth_lib)
+add_executable(check_order src/check_order.cpp)
+target_link_libraries(check_order PRIVATE treewidth_lib)
+
 option(TREEWIDTH_BUILD_TESTS "Build the test suite" ON)
 if(TREEWIDTH_BUILD_TESTS)
   enable_testing()

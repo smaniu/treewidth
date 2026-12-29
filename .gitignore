@@ -8,6 +8,8 @@
 # Build artifacts
 *.o
 /treedecomp
+/profile_implicit
+/check_order
 
 # Decomposition / stat outputs
 *.dec

@@ -15,7 +15,8 @@ The project builds with CMake (3.20+):
     cmake -B build
     cmake --build build
 
-The output binary is *build/treedecomp*.
+The output binary is *build/treedecomp*. Two more programs are built, for graphs
+too large for it (see [Profile of very large graphs](#profile-of-very-large-graphs)).
 
 ## Dependencies
 
@@ -61,8 +62,8 @@ where *graph_file* is the name of the graph file, and:
 
 The parameters of `--upper` and `--profile` are:
 
-* *method* is the criteria by which each node is chosen next in the
-  decomposition sequence, and can have the following values: **0** minimum
+* *method* is the criterion by which each node is chosen next in the
+  elimination ordering, and can have the following values: **0** minimum
   degree (default), **1** minimum fill in, **2** minimum degree+fill in, and
   **3** the reverse of a maximum cardinality search
 * *partial_degree* is the maximum degree at which the decomposition will stop
@@ -151,22 +152,150 @@ graph. The width having the core with the fewest edges is printed at the end of
 the run. If it is close to the upper bound, that core can be a small clique, which
 is only the end of a full decomposition.
 
+## Profile of very large graphs
+
+`treedecomp` stores the entire decomposition tree with `--upper`, and all the fill
+edges of the core with `--profile`. Both can run out of memory if the core has
+billions of edges. This program computes the same profile without storing either,
+only for the minimum degree elimination ordering:
+
+    ./profile_implicit <graph_file> [<stored_width> [<order_file>]]
+
+The output is a file named `<graph_file>.implicit.profile`, having the columns
+*width*, *core_edges*, *core_edges_ratio*, *core_nodes* and *core_nodes_ratio*
+described above. The parameters are:
+
+* *stored_width* is the width up to which the fill edges are still stored, which
+  is faster while they are few (default **20**). A larger value can help on graphs
+  having nodes of very large degree, but needs more memory
+* *order_file* is an optional output file, having one line for each eliminated
+  node: the node, its degree, and the number of edges of the core at that time
+
+Nodes of the same degree are not eliminated in the same order as in `treedecomp`,
+so that the results can differ slightly beyond width 2.
+
+The elimination ordering can be checked by a second program, which computes the
+degrees with another algorithm, from the graph and the ordering alone. Its exit
+status is 1 if a degree is different:
+
+    ./check_order <graph_file> <order_file>
+
+The two largest graphs of the [results](#results) were measured in this way, on
+one thread: DBpedia (31 million edges, a *stored_width* of 100) in 1 h 40 min and
+8 GB of memory, and LiveJournal (35 million edges) in 3 h 51 min and 2 GB.
+
+# Results
+
+We have bounds on the treewidth of 11,891 graphs, measured with this code or taken
+from other studies ([Parameter Report][7], [Zhang][8], [Mateescu][9]). They
+include the 25 graphs of the [ICDT 2019 paper][3], 23 of them with better bounds
+than in the paper.
+
+## Bounds by domain
+
+![Lower and upper bounds on the treewidth against the number of vertices, for 12 domains](figures/bounds.svg)
+
+Each vertical bar is a graph having at least 1,000 vertices, from its lower to its
+upper bound.
+
+The dashed line, also in the last figure below, is at width 66. A dynamic program
+over a tree decomposition of width $k$ often takes a time that grows like $2^k$,
+and 66 is the largest $k$ for which $2^k$ is at most $10^{20}$. This is the
+*klam value* of $2^k$, defined by [Downey and Fellows][26], who propose the limit
+of $10^{20}$ steps.
+
+## Partial decompositions
+
+![Size of the core against the width of the partial decomposition, for 12 domains](figures/cores.svg)
+
+The *core* is what a partial decomposition leaves (see [Profile](#profile)). Its
+size is its number of edges, fill included, relative to the original graph. Each
+grey line is a graph, and the blue line is their median. The core shrinks to a
+small part of the graph for power grids and version histories, but not for
+circuits or social networks.
+
+The largest and densest graphs of the 2019 study, decomposed entirely:
+
+![Size of the core at all widths, for the ten hardest graphs](figures/hardest.svg)
+
+The dot is the largest core. For LiveJournal, it has 8,828 times the edges of the
+graph.
+
+## The graphs of the 2019 study
+
+![Bounds on the treewidth of the graphs of the ICDT 2019 paper that this code improved, in 2019 and now, by type of graph](figures/bounds2019.svg)
+
+The figure shows only the graphs of the [ICDT 2019 paper][3] for which this code
+now gives a better bound, by the types of the paper. A dot marks an improved bound.
+
+Bounds improved by others are not in the figure: the exact treewidth of the US power
+grid, 17, was computed by the [Parameter Report][7].
+
+<!-- TODO: link to the Zenodo record of the results, once it exists -->
+
 # Datasets
 
-This code has been tested with the graph datasets available [here][6]
+The graphs of the ICDT 2019 paper are available [here][6], except CitHeph, Enron
+and Gnutella, which come from [SNAP][10] (cit-HepPh, email-Enron and
+p2p-Gnutella31), and PowerGrid, which comes from [KONECT][25] (opsahl-powergrid).
+
+<!-- TODO: link to the graphs that we converted, once they are on Zenodo -->
+
+The other graphs come from the following sources:
+
+| Domain | Source |
+|---|---|
+| Relational databases | 20 databases of [BIRD][11]; the samples [Chinook][12], [Northwind][13] and [Sakila][14] |
+| Version histories | the commits of 20 projects, such as [Linux](https://github.com/torvalds/linux), [Rust](https://github.com/rust-lang/rust) and [Git](https://github.com/git/git) |
+| Circuits | [EPFL][15], [ITC'99][16], and ISCAS'85 as distributed with [VTR][17] |
+| SAT formulas | [SATLIB][18]; the formulas of [Mateescu][9], from the [Global Benchmark Database][27] |
+| Control-flow graphs | [SQLite](https://www.sqlite.org/) 3.50.4 and [Lua](https://www.lua.org/) 5.4.7, compiled with gcc |
+| Power grids | [MATPOWER][19]; bounds of [Zhang][8] |
+| Molecules, proteins | NCI1 and PROTEINS of [TUDataset][20] |
+| Ontologies | [Gene Ontology][21], [Human Phenotype Ontology][22], [Disease Ontology][23] |
+| Provider networks | [Internet Topology Zoo][24] |
+| Package dependencies | Ubuntu 24.04 |
+| Social, web, co-authorship and other networks | [SNAP][10], and the collection of the [Parameter Report][7] |
 
 # Contributors
 
 * [Silviu Maniu][4] -- upper, lower bound algorithm
 * [Suraj Sanjay Jog][5] -- meta-algorithms for lower bounds
 
+# AI disclosure
+
+The optimization pass on the code and the orchestration of the experiments were
+made by Claude, by Anthropic. The results and the final outputs were checked by a
+human.
+
 # License
 
 The source code is provided as-is under an MIT License.
   
-[1]: <http://www.math2.rwth-aachen.de/~koster/paper/boko09a.pdf> "H. L. Bodlaender, A. M. C. A. Koster. Treewidth Computations I. Upper Bounds. Information and Computation 208(3) 2010"
-[2]: <http://www.cs.uu.nl/research/techreps/repo/CS-2010/2010-022.pdf> "H. L. Bodlaender, A. M. C. A. Koster. Treewidth Computations II. Lower Bounds. Information and Computation 209(7) 2011"
+[1]: <https://doi.org/10.1016/j.ic.2009.03.008> "H. L. Bodlaender, A. M. C. A. Koster. Treewidth Computations I. Upper Bounds. Information and Computation 208(3) 2010"
+[2]: <https://doi.org/10.1016/j.ic.2011.04.003> "H. L. Bodlaender, A. M. C. A. Koster. Treewidth Computations II. Lower Bounds. Information and Computation 209(7) 2011"
 [3]: <https://arxiv.org/pdf/1901.06862> "S. Maniu, P. Senellart, S. Jog. An Experimental Study of the Treewidth of Real-World Graph Data. ICDT 2019"
 [4]: <https://silviu.maniu.info/>
 [5]: <https://scholar.google.com/citations?user=N0Lv5FUAAAAJ&hl=en>
 [6]: <https://zenodo.org/records/15068283>
+[7]: <https://doi.org/10.7155/jgaa.v30i1.3100> "C. Komusiewicz, N. Morawietz, F. Sommer, L. P. Staus. The Parameter Report: An Orientation Guide for Data-Driven Parameterization. JGAA 30(1) 2026"
+[8]: <https://doi.org/10.1007/s10107-024-02137-5> "R. Y. Zhang. Complexity of chordal conversion for sparse semidefinite programs with small treewidth. Mathematical Programming 2024"
+[9]: <https://www.microsoft.com/en-us/research/wp-content/uploads/2011/02/MSR-TR-2011-22.pdf> "R. Mateescu. Treewidth in Industrial SAT Benchmarks. Microsoft Research, MSR-TR-2011-22, 2011"
+[10]: <https://snap.stanford.edu/data/>
+[11]: <https://bird-bench.github.io/>
+[12]: <https://github.com/lerocha/chinook-database>
+[13]: <https://github.com/jpwhite3/northwind-SQLite3>
+[14]: <https://github.com/bradleygrant/sakila-sqlite3>
+[15]: <https://github.com/lsils/benchmarks>
+[16]: <https://github.com/cad-polito-it/I99T>
+[17]: <https://github.com/verilog-to-routing/vtr-verilog-to-routing>
+[18]: <https://www.cs.ubc.ca/~hoos/SATLIB/benchm.html>
+[19]: <https://github.com/MATPOWER/matpower>
+[20]: <https://chrsmrrs.github.io/datasets/>
+[21]: <https://geneontology.org/>
+[22]: <https://hpo.jax.org/>
+[23]: <https://disease-ontology.org/>
+[24]: <https://doi.org/10.1109/JSAC.2011.111002> "S. Knight, H. X. Nguyen, N. Falkner, R. Bowden, M. Roughan. The Internet Topology Zoo. IEEE Journal on Selected Areas in Communications 29(9) 2011"
+[25]: <https://konect.unamur.be/networks/opsahl-powergrid/>
+[26]: <https://doi.org/10.1007/978-1-4612-0515-9> "R. G. Downey, M. R. Fellows. Parameterized Complexity. Springer 1999, Section 1.8"
+[27]: <https://benchmark-database.de/>

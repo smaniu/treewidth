@@ -186,10 +186,10 @@ one thread: DBpedia (31 million edges, a *stored_width* of 100) in 1 h 40 min an
 
 # Results
 
-We have bounds on the treewidth of 11,891 graphs, measured with this code or taken
-from other studies ([Parameter Report][7], [Zhang][8], [Mateescu][9]). They
-include the 25 graphs of the [ICDT 2019 paper][3], 23 of them with better bounds
-than in the paper.
+We have bounds on the treewidth of 11,901 graphs, measured with this code or taken
+from other studies ([Parameter Report][7], [Zhang][8], [Mateescu][9], [Adcock et
+al.][28], [Liao et al.][29]). They include the 25 graphs of the [ICDT 2019
+paper][3], 23 of them with better bounds than in the paper.
 
 ## Bounds by domain
 
@@ -231,6 +231,23 @@ now gives a better bound, by the types of the paper. A dot marks an improved bou
 Bounds improved by others are not in the figure: the exact treewidth of the US power
 grid, 17, was computed by the [Parameter Report][7].
 
+## Improved bounds of other papers
+
+![Published bounds and the better bounds of this code, for five other papers](figures/others.svg)
+
+The figure shows only the bounds that this code improved. A graph can be in more than
+one panel. Together with the previous figure, these are 353 graphs.
+
+- [Mateescu, MSR-TR 2011][9] (SAT formulas) and [Zhang, Math. Program. 2024][8] (power
+  grids): each dot is a bound, and the diagonal is where both bounds are equal. The two
+  panels have different scales.
+- [Liao et al., PACMMOD 2025][29], [Adcock et al., Internet Math. 2016][28] and
+  [Komusiewicz et al., JGAA 2026][7] (the Parameter Report): only upper bounds were
+  improved. The numbers are the published bound and ours.
+
+Mateescu computed the lower bounds on formulas simplified while they are read, and we
+use the whole formula. Part of the gain on the lower bounds comes from this.
+
 <!-- TODO: link to the Zenodo record of the results, once it exists -->
 
 # Datasets
@@ -255,6 +272,7 @@ The other graphs come from the following sources:
 | Ontologies | [Gene Ontology][21], [Human Phenotype Ontology][22], [Disease Ontology][23] |
 | Provider networks | [Internet Topology Zoo][24] |
 | Package dependencies | Ubuntu 24.04 |
+| Road networks | California, Pennsylvania and Texas from [SNAP][10]; the networks of [Liao et al.][29], from the [9th DIMACS challenge][30] |
 | Social, web, co-authorship and other networks | [SNAP][10], and the collection of the [Parameter Report][7] |
 
 # Contributors
@@ -299,3 +317,6 @@ The source code is provided as-is under an MIT License.
 [25]: <https://konect.unamur.be/networks/opsahl-powergrid/>
 [26]: <https://doi.org/10.1007/978-1-4612-0515-9> "R. G. Downey, M. R. Fellows. Parameterized Complexity. Springer 1999, Section 1.8"
 [27]: <https://benchmark-database.de/>
+[28]: <https://doi.org/10.1080/15427951.2016.1182952> "A. B. Adcock, B. D. Sullivan, M. W. Mahoney. Tree Decompositions and Social Graphs. Internet Mathematics 12(5) 2016"
+[29]: <https://doi.org/10.1145/3769788> "M. Liao, Y. Pan, R.-H. Li, G. Wang. Efficient Exact Resistance Distance Computation on Small-Treewidth Graphs: A Labelling Approach. Proceedings of the ACM on Management of Data 3(6) 2025"
+[30]: <https://web.archive.org/web/20231208231849/http://www.diag.uniroma1.it/challenge9/>

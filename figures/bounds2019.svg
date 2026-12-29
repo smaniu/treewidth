@@ -2007,7 +2007,7 @@ L 509.856194 551.885242
    </g>
    <g id="line2d_169">
     <path d="M 402.619201 558.409498 
-L 503.316414 558.409498 
+L 502.666648 558.409498 
 " clip-path="url(#p8c2c8586b7)" style="fill: none; stroke: #257de0; stroke-width: 4.2"/>
    </g>
    <g id="line2d_170">
@@ -2017,7 +2017,7 @@ L 503.316414 558.409498
    </g>
    <g id="line2d_171">
     <g clip-path="url(#p8c2c8586b7)">
-     <use xlink:href="#m0bbd0ebdc0" x="503.316414" y="558.409498" style="fill: #257de0; stroke: #ffffff"/>
+     <use xlink:href="#m0bbd0ebdc0" x="502.666648" y="558.409498" style="fill: #257de0; stroke: #ffffff"/>
     </g>
    </g>
    <g id="line2d_172">

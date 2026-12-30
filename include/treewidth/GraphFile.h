@@ -6,6 +6,7 @@
 #include <fstream>
 #include <initializer_list>
 #include <iostream>
+#include <sstream>
 #include <string>
 #include <system_error>
 #include <utility>
@@ -76,36 +77,92 @@ inline bool distinct_files(std::initializer_list<std::filesystem::path> paths){
   }
 }
 
-//Reads the edges of the file, in its order, leaving out those between a node
-//and itself; returns false, after printing the reason, if a line of the file is
-//not an edge, or if there are no edges
-inline bool read_edges(const std::string& file_name,\
-                std::vector<std::pair<unsigned long, unsigned long>>& edges){
+//The contents of a graph file
+struct GraphFile{
+  //Non-loop edges in file order, including repeated records.
+  std::vector<std::pair<unsigned long, unsigned long>> edges;
+  //PACE vertices that have no non-loop edge, in increasing order.
+  std::vector<unsigned long> isolated;
+};
+
+//Replaces graph with the contents of the file. If the first nonblank line
+//starts with c or p after leading whitespace, read PACE format (c comments and
+//a p tw header). Otherwise read an edge list (# comments).
+//PACE headers must declare at least one vertex and can declare zero edges.
+//An edge list must contain a non-loop edge. On failure, prints an error and
+//returns false. The graph may then contain partial input.
+inline bool read_graph(const std::string& file_name, GraphFile& graph){
+  graph = GraphFile();
   std::ifstream file(file_name);
   if(!file){
     std::cerr << std::endl << "error: cannot open " << file_name << std::endl;
     return false;
   }
+  unsigned long line_number = 0;
+  auto line_error = [&](const std::string& reason){
+    std::cerr << std::endl << "error: " << file_name << ", line " <<\
+      line_number << " " << reason << std::endl;
+    return false;
+  };
+  auto file_error = [&](const std::string& reason){
+    std::cerr << std::endl << "error: " << reason << file_name << std::endl;
+    return false;
+  };
+  //Keep the vertex count below Graph's reserved index values.
+  constexpr unsigned long max_nodes = 0xFFFFFFFDul;
+  bool started = false, pace = false, header = false;
+  unsigned long nodes = 0, declared = 0, records = 0;
   std::string line;
-  unsigned long src, tgt, line_number = 0;
+  unsigned long src, tgt;
   while(std::getline(file, line)){
     line_number++;
-    if(line.find_first_not_of(" \t\r")==std::string::npos) continue;
-    if(!read_edge(line, src, tgt)){
-      std::cerr << std::endl << "error: " << file_name << ", line " <<\
-        line_number << " is not an edge: node1 <TAB> node2" << std::endl;
-      return false;
+    const size_t start = line.find_first_not_of(" \t\r");
+    if(start==std::string::npos) continue;
+    const char first = line[start];
+    if(!started) pace = first=='c'||first=='p';
+    started = true;
+    if(first==(pace?'c':'#')) continue;
+    if(pace&&first=='p'){
+      if(header) return line_error("is a second header");
+      std::istringstream words(line);
+      std::string p, tw, numbers;
+      words >> p >> tw;
+      std::getline(words, numbers);
+      if(p!="p"||tw!="tw"||!read_row(numbers, {&nodes, &declared}))
+        return line_error("is not a PACE header: p tw nodes edges");
+      if(nodes==0) return line_error("declares no nodes");
+      if(nodes>max_nodes) return line_error("declares too many nodes");
+      header = true;
+      continue;
     }
-    if(src!=tgt) edges.emplace_back(src, tgt);
+    if(pace&&!header) return line_error("comes before the header: p tw nodes edges");
+    if(!read_edge(line, src, tgt))
+      return line_error(pace ? "is not an edge: node1 node2" :\
+                        "is not an edge: node1 <TAB> node2");
+    if(pace){
+      if(src<1||src>nodes||tgt<1||tgt>nodes)
+        return line_error("has a node that is not between 1 and "+\
+                          std::to_string(nodes));
+      //The header counts input records, including loops and duplicates.
+      if(++records>declared)
+        return line_error("has more edges than the "+std::to_string(declared)+\
+                          " declared in the header");
+    }
+    if(src!=tgt) graph.edges.emplace_back(src, tgt);
   }
-  if(!file.eof()){
-    std::cerr << std::endl << "error: cannot read " << file_name << std::endl;
-    return false;
+  if(!file.eof()) return file_error("cannot read ");
+  if(!pace){
+    if(graph.edges.empty()) return file_error("no edges in ");
+    return true;
   }
-  if(edges.empty()){
-    std::cerr << std::endl << "error: no edges in " << file_name << std::endl;
-    return false;
-  }
+  if(!header) return file_error("no header (p tw nodes edges) in ");
+  if(records<declared)
+    return file_error("only "+std::to_string(records)+" of the "+\
+                      std::to_string(declared)+" edges declared in ");
+  std::vector<bool> has_edge(nodes+1, false);
+  for(const auto& e:graph.edges) has_edge[e.first] = has_edge[e.second] = true;
+  for(unsigned long node=1;node<=nodes;node++)
+    if(!has_edge[node]) graph.isolated.push_back(node);
   return true;
 }
 

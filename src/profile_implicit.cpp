@@ -31,8 +31,8 @@ int main(int argc, const char * argv[]){
   try{
     std::cout << "loading graph..." << std::flush;
     timestamp_t start = get_timestamp();
-    ImplicitProfile::edge_list edges;
-    if(!read_edges(file_name, edges)) return 1;
+    GraphFile graph;
+    if(!read_graph(file_name, graph)) return 1;
     std::cout << " done in " << (get_timestamp()-start)/(1000.0L*1000.0L)\
       << " sec." << std::endl;
     //opened before the computation, which can be long
@@ -47,7 +47,8 @@ int main(int argc, const char * argv[]){
       file_order.open(argv[3]);
       if(!check_output(file_order, argv[3])) return 1;
     }
-    ImplicitProfile profile(std::move(edges), stored_width);
+    ImplicitProfile profile(std::move(graph.edges), stored_width,\
+                            ImplicitProfile::default_giant, graph.isolated);
     std::cout << "profile..." << std::flush;
     start = get_timestamp();
     ImplicitProfile::observer write_order;

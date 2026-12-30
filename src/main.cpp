@@ -1,3 +1,4 @@
+#include <exception>
 #include <iostream>
 #include <fstream>
 #include <sstream>
@@ -30,12 +31,13 @@
 #include "LBN.h"
 #include "LBNPlus.h"
 
-//Loads the graph from the file; returns false, after printing the reason, if
-//a line of the file is not an edge, or if there are no edges
+//Loads the graph from the file, with its isolated nodes; returns false, after
+//printing the reason, if the file is not valid
 bool load_graph(const std::string& file_name, Graph& graph){
-  std::vector<std::pair<unsigned long, unsigned long>> edges;
-  if(!read_edges(file_name, edges)) return false;
-  graph.add_edges(edges);
+  GraphFile file;
+  if(!read_graph(file_name, file)) return false;
+  graph.add_edges(file.edges);
+  for(unsigned long node:file.isolated) graph.add_node(node);
   return true;
 }
 
@@ -128,7 +130,8 @@ std::vector<std::unique_ptr<PermutationStrategy>> get_strategies(){
   return strategies;
 }
 
-int upper(int argc, const char * argv[]){
+//Computes an upper bound and writes a .td or .dec decomposition and .stat.
+int upper(int argc, const char * argv[], bool pace){
   std::string file_name_graph(argv[2]);
   std::stringstream ss, ss_stat;
   timestamp_t t0, t1;
@@ -138,7 +141,7 @@ int upper(int argc, const char * argv[]){
   std::vector<std::unique_ptr<PermutationStrategy>> strategies = get_strategies();
   if(!read_argument(argc, argv, 3, "method", str, strategies.size())) return 1;
   if(!read_argument(argc, argv, 4, "partial_degree", part)) return 1;
-  ss << file_name_graph << "." << str << "." << part << ".dec";
+  ss << file_name_graph << "." << str << "." << part << (pace?".td":".dec");
   ss_stat << file_name_graph << "." << str << "." << part << ".stat";
   Graph graph;
   std::cout << "loading graph..." << std::flush;
@@ -174,7 +177,8 @@ int upper(int argc, const char * argv[]){
   filestat << time_sec << std::endl;
   std::cout << "writing decomposition..." << std::flush;
   t0 = get_timestamp();
-  filedec << decomposition;
+  if(pace) decomposition.write_pace(filedec);
+  else filedec << decomposition;
   filedec.close();
   if(!check_output(filedec, ss.str())) return 1;
   filestat << decomposition.get_stat();
@@ -218,27 +222,43 @@ int profile(int argc, const char * argv[]){
   fileprofile << elimination;
   fileprofile.close();
   bool written = check_output(fileprofile, ss.str());
-  const ProfilePoint& best = elimination.smallest_core();
-  std::cout << "smallest core: " << best.core_edges << " edges (" <<\
-    elimination.edge_ratio(best) << " of the graph, fill included), " <<\
-    best.core_nodes << " nodes (" << elimination.node_ratio(best) <<\
-    "), at width " << best.width << std::endl;
+  if(elimination.get_points().size()>1){
+    const ProfilePoint& best = elimination.smallest_core();
+    std::cout << "smallest core: " << best.core_edges << " edges (" <<\
+      elimination.edge_ratio(best) << " of the graph, fill included), " <<\
+      best.core_nodes << " nodes (" << elimination.node_ratio(best) <<\
+      "), at width " << best.width << std::endl;
+  }
+  else std::cout << "no edges: the core is empty at width 0" << std::endl;
   std::cout << "upper bound " << upper << std::endl;
   return written?0:1;
 }
 
 int usage(){
-  std::cerr << "usage: treedecomp --upper <graph_file> [<method> [<partial_degree>]]\n"\
+  std::cerr << "usage: treedecomp --upper [--td] <graph_file> [<method> [<partial_degree>]]\n"\
     << "       treedecomp --lower <graph_file> [<lb> [<meta>]]\n"\
     << "       treedecomp --profile <graph_file> [<method>]" << std::endl;
   return 1;
 }
 
 int main(int argc, const char * argv[]) {
-  if(argc<3||argc>5) return usage();
-  std::string first_arg(argv[1]);
-  if(first_arg=="--upper") return upper(argc, argv);
-  else if(first_arg=="--lower") return lower(argc, argv);
-  else if(first_arg=="--profile"&&argc<=4) return profile(argc, argv);
+  if(argc<3) return usage();
+  const std::string first_arg(argv[1]);
+  //Shift past --td so upper() can read the usual positional arguments.
+  const bool pace = argc>3&&first_arg=="--upper"&&std::string(argv[2])=="--td";
+  if(pace){
+    argv++;
+    argc--;
+  }
+  if(argc>5) return usage();
+  try{
+    if(first_arg=="--upper") return upper(argc, argv, pace);
+    else if(first_arg=="--lower") return lower(argc, argv);
+    else if(first_arg=="--profile"&&argc<=4) return profile(argc, argv);
+  }
+  catch(const std::exception& e){
+    std::cerr << std::endl << "error: " << e.what() << std::endl;
+    return 1;
+  }
   return usage();
 }

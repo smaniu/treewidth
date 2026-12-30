@@ -13,6 +13,7 @@
 
 # Decomposition / stat outputs
 *.dec
+*.td
 *.stat
 *.lb
 *.profile

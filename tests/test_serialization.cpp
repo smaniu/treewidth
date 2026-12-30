@@ -38,3 +38,31 @@ TEST_CASE("decomposition header reports treewidth then bag count") {
   REQUIRE(first_tw == 3);  // clique(4) has treewidth 3
   REQUIRE(num_bags >= 1);
 }
+
+static std::string pace_of(Graph g, unsigned long partial = 0) {
+  DegreePermutationStrategy s;
+  TreeDecomposition dec(g, s);
+  dec.decompose(partial);
+  dec.build_tree();
+  std::ostringstream ss;
+  dec.write_pace(ss);
+  return ss.str();
+}
+
+TEST_CASE("PACE output keeps ids from 1 to n, and maps the others in comments") {
+  Graph dense, sparse;
+  dense.add_edge(2, 1);
+  dense.add_edge(3, 2);
+  sparse.add_edge(70, 0);
+  sparse.add_edge(500, 70);
+  const std::string solution = "s td 3 2 3\nb 1 1 2\nb 2 2 3\nb 3 3\n1 2\n2 3\n";
+  REQUIRE(pace_of(dense) == solution);
+  REQUIRE(pace_of(sparse) ==
+          "c vertex 1 is 0\nc vertex 2 is 70\nc vertex 3 is 500\n" + solution);
+}
+
+TEST_CASE("PACE output of a graph without edges has one bag for each node") {
+  Graph g;
+  for (unsigned long node : {3, 1, 2}) g.add_node(node);
+  REQUIRE(pace_of(g) == "s td 3 1 3\nb 1 1\nb 2 2\nb 3 3\n1 3\n2 3\n");
+}

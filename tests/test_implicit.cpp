@@ -187,3 +187,16 @@ TEST_CASE("implicit profile of small graphs") {
   for (unsigned long stored_width : {0, 5, 20})
     require_exact(clique, stored_width, 3);
 }
+
+TEST_CASE("nodes without edges are eliminated first, and counted") {
+  ImplicitProfile profile({{1, 2}, {2, 3}, {3, 1}}, 20, 1000, {4, 9});
+  std::vector<unsigned long> order;
+  REQUIRE(profile.compute([&](unsigned long node, unsigned long, unsigned long) {
+    order.push_back(node);
+  }) == 2);
+  REQUIRE(profile.number_nodes() == 5);
+  REQUIRE(order.size() == 3);
+  REQUIRE(std::set<unsigned long>(order.begin(), order.begin() + 2) ==
+          std::set<unsigned long>{4, 9});
+  REQUIRE(profile.get_points().front().core_nodes == 3);
+}

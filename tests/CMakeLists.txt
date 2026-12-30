@@ -18,7 +18,8 @@ add_test(NAME treewidth_tests COMMAND treewidth_tests)
 
 # Runs the executable itself: arguments, input files, output files, exit codes.
 add_test(NAME command_line
-  COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/test_command_line.sh" $<TARGET_FILE:treedecomp>)
+  COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/test_command_line.sh" $<TARGET_FILE:treedecomp>
+    "${CMAKE_CURRENT_SOURCE_DIR}/check_td.awk")
 add_test(NAME command_line_implicit
   COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/test_command_line_implicit.sh"
     $<TARGET_FILE:profile_implicit> $<TARGET_FILE:check_order>)

@@ -2,7 +2,7 @@ name: CI (macOS)
 
 on:
   push:
-    branches: [master, modern-treewidth]
+    branches: [master, modern-treewidth, implicit-profile]
   pull_request:
 
 jobs:

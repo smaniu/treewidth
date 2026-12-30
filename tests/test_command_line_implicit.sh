@@ -65,6 +65,85 @@ ko 'no edges' "$profile" empty
 printf '1 2\nx y\n' >middle
 ko 'line 2 ' "$profile" middle
 ko 'line 2 ' "$check" middle order
+# incorrect files in the PACE format
+printf 'p tw 3\n1 2\n' >short
+printf 'p tw 3 1 1\n1 2\n' >long
+printf 'p edge 3 1\n1 2\n' >problem
+printf 'p tw -3 1\n1 2\n' >sign
+printf 'p tw 99999999999999999999999 0\n' >huge
+printf 'p tw 4294967295 0\n' >reserved
+printf 'p tw 0 0\n' >nothing
+printf 'c twice\np tw 3 1\np tw 3 1\n1 2\n' >repeated
+printf 'c no header\n1 2\n' >headless
+printf 'c only a comment\n' >only
+printf 'p tw 3 3\n1 2\n2 3\n' >fewer
+printf 'p tw 3 1\n1 2\n2 3\n' >more
+printf 'p tw 3 2\n1 2\n0 3\n' >zero
+printf 'p tw 3 2\n1 2\n\nc blank\n3 4\n' >outside
+printf 'p tw 3 1\n1 2 1\n' >weighted
+printf 'p tw 3 1\n# comment\n1 2\n' >hash
+printf '# comment\np tw 3 1\n1 2\n' >mixed
+ko 'line 1 is not a PACE header' "$profile" short
+ko 'line 1 is not a PACE header' "$profile" long
+ko 'line 1 is not a PACE header' "$profile" problem
+ko 'line 1 is not a PACE header' "$profile" sign
+ko 'line 1 is not a PACE header' "$profile" huge
+ko 'too many nodes' "$profile" reserved
+ko 'no nodes' "$profile" nothing
+ko 'line 3 is a second header' "$profile" repeated
+ko 'line 2 comes before the header' "$profile" headless
+ko 'no header' "$profile" only
+ko 'only 2 of the 3 edges' "$profile" fewer
+ko 'line 3 has more edges than the 1 ' "$profile" more
+ko 'line 3 has a node that is not between 1 and 3' "$profile" zero
+ko 'line 5 has a node' "$profile" outside
+ko 'line 2 is not an edge' "$profile" weighted
+ko 'line 2 is not an edge' "$profile" hash
+ko 'line 2 is not an edge' "$profile" mixed
+ko 'line 3 has a node' "$check" zero order
+
+# comments of SNAP
+printf '# comment\n1\t2\n2\t3\n#\n3\t4\n4 1\n1 9\n' >snap
+ok "$profile" snap 20 snap.order
+cmp -s snap.implicit.profile expected || fail "wrong profile with comments"
+ok "$check" snap snap.order
+
+# The PACE format: the same graph (9 is now 5) with two isolated nodes, one having
+# a loop, and another component
+printf 'c comment\np tw 9 8\n1 2\n2 3\n3 4\n4 1\n1 5\n2 1\n7 7\n8 9\n' >pace
+printf 'width\tcore_edges\tcore_edges_ratio\tcore_nodes\tcore_nodes_ratio\n0\t6\t1\t7\t0.777778\n1\t4\t0.666667\t4\t0.444444\n2\t0\t0\t0\t0\n' >expected_pace
+for stored in 0 1 20; do
+  ok "$profile" pace $stored pace.order
+  grep -q 'graph: 9 nodes 6 edges' out || fail "PACE read as: $(cat out)"
+  cmp -s pace.implicit.profile expected_pace ||
+    fail "wrong PACE profile, stored width $stored: $(cat pace.implicit.profile)"
+  [ "$(head -n 2 pace.order | sort)" = "$(printf '6\t0\t6\n7\t0\t6')" ] ||
+    fail "isolated nodes not in the order: $(cat pace.order)"
+  ok "$check" pace pace.order
+  grep -q 'upper bound 2, 0 different' out || fail "check says: $(cat out)"
+done
+printf '10 0 6\n' >beyond
+ko 'not in the graph' "$check" --prefix pace beyond
+printf '6 0 3\n' >few_pace
+ko 'impossible degree or edge count' "$check" --prefix pace few_pace
+
+# A matching attains the initial edge-count lower bound for its non-isolated nodes.
+printf 'p tw 5 2\n1 2\n4 5\n' >matching
+ok "$profile" matching 20 matching.order
+ok "$check" matching matching.order
+
+# no edges at all
+printf 'p tw 3 0\n' >edgeless
+printf 'width\tcore_edges\tcore_edges_ratio\tcore_nodes\tcore_nodes_ratio\n0\t0\t0\t0\t0\n' >expected_edgeless
+for stored in 0 20; do
+  ok "$profile" edgeless $stored edgeless.order
+  cmp -s edgeless.implicit.profile expected_edgeless ||
+    fail "wrong profile without edges: $(cat edgeless.implicit.profile)"
+  ok "$check" edgeless edgeless.order
+  grep -q '3 eliminations, 0 nodes left, upper bound 0, 0 different' out ||
+    fail "check says: $(cat out)"
+done
+
 cp graph other
 mkdir other.implicit.profile
 ko 'cannot write' "$profile" other

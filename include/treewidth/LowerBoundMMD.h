@@ -17,8 +17,8 @@
 #include "Graph.h"
 #include "LowerBound.h"
 
-//Class implementing an estimation of the minimum maximum degree in the graphs,
-//which is a lower bound on graph treewidth
+//MMD bounds treewidth by tracking the largest minimum degree encountered
+//while deleting vertices.
 class LowerBoundMMD : public LowerBound {
 private:
 	unsigned long treewidth = 0;
@@ -26,27 +26,20 @@ public:
 	LowerBoundMMD(Graph& gr, PermutationStrategy& str) :\
 		LowerBound(gr, str) {}
 
-	//Computes estimation
+	//Consumes the graph while computing the lower bound.
   virtual unsigned long estimate(unsigned long = 0) override {
-		//std::cout << "graph: " << graph.number_nodes() << " nodes " <<
-  		//graph.number_edges() << " edges" << std::endl;
+		//Start with the heuristic order for the full graph.
   
-		//building the first permutation
 		strategy.init_permutation(*graph);
 		treewidth = 0;
-		unsigned long num_node = 0;
-		//looping greedily through the permutation
 		unsigned long u = 0;
 		while (!strategy.empty()) {
-			//getting the next node
 			unsigned long node = strategy.get_next();
 			u = u+1;
-			//Remove the Node
 			Graph::NodeList neigh = graph->remove_node(node);
 			treewidth = std::max(treewidth, neigh.size());
 		//recomputing the degrees in the graph
 		strategy.recompute(neigh, *graph);
-		num_node++;
 	}
 	return treewidth;
 }

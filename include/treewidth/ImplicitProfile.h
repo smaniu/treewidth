@@ -40,6 +40,7 @@ public:
     unsigned long core_nodes;
   };
   typedef std::vector<std::pair<unsigned long, unsigned long>> edge_list;
+  static constexpr size_t default_giant = 1000;
   //called before each elimination, with the node, its degree and the number of
   //edges of the graph (fill included)
   typedef std::function<void(unsigned long, unsigned long, unsigned long)>\
@@ -559,12 +560,16 @@ private:
   }
 
 public:
-  //The edges can be repeated, but have to be between different nodes
+  //Edges may repeat and must join distinct nodes. Pass IDs of nodes without
+  //edges in isolated. stored is the maximum degree for explicit fill.
+  //A clique larger than giant_threshold can become the giant clique.
   explicit ImplicitProfile(edge_list graph, unsigned long stored=20,\
-                           size_t giant_threshold=1000):\
+                           size_t giant_threshold=default_giant,\
+                           const std::vector<unsigned long>& isolated={}):\
     stored_width(std::min<unsigned long>(stored, none)),\
     giant_size(giant_threshold){
-    ids.reserve(2*graph.size());
+    ids.reserve(isolated.size()+2*graph.size());
+    ids = isolated;
     for(const auto& e:graph){
       ids.push_back(e.first);
       ids.push_back(e.second);
@@ -580,8 +585,8 @@ public:
     for(const auto& e:graph) edges.emplace_back(index(e.first), index(e.second));
   }
 
-  //Eliminates the whole graph and returns the upper bound on the treewidth; to
-  //be called only once
+  //Run once. Stop when the remaining nodes fit in one bag of the current
+  //width and return the upper bound on treewidth.
   unsigned long compute(observer on_elimination=observer()){
     observe = std::move(on_elimination);
     {
@@ -604,6 +609,7 @@ public:
     return width;
   }
 
+  //Original graph counts after compute(), with repeated edges counted once.
   unsigned long number_nodes() const{ return original_nodes; }
 
   unsigned long number_edges() const{ return original_edges; }
@@ -614,11 +620,15 @@ public:
 
   friend std::ostream& operator<<(std::ostream& out,\
                                   const ImplicitProfile& profile){
+    //A ratio with an empty original count is reported as zero.
+    auto ratio = [](unsigned long part, unsigned long whole){
+      return whole==0?0:(double)part/whole;
+    };
     out << "width\tcore_edges\tcore_edges_ratio\tcore_nodes\tcore_nodes_ratio\n";
     for(const auto& p:profile.points)
       out << p.width << "\t" << p.core_edges << "\t"\
-        << (double)p.core_edges/profile.original_edges << "\t" << p.core_nodes\
-        << "\t" << (double)p.core_nodes/profile.original_nodes << "\n";
+        << ratio(p.core_edges, profile.original_edges) << "\t" << p.core_nodes\
+        << "\t" << ratio(p.core_nodes, profile.original_nodes) << "\n";
     return out;
   }
 };

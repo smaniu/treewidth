@@ -20,10 +20,12 @@ int main(int argc, const char * argv[]){
     return 1;
   }
   try{
-    std::vector<std::pair<unsigned long, unsigned long>> graph;
-    if(!read_edges(argv[1], graph)) return 1;
-    std::vector<unsigned long> ids;
-    ids.reserve(2*graph.size());
+    GraphFile file_graph;
+    if(!read_graph(argv[1], file_graph)) return 1;
+    std::vector<std::pair<unsigned long, unsigned long>>& graph = file_graph.edges;
+    const size_t isolated = file_graph.isolated.size();
+    std::vector<unsigned long> ids = std::move(file_graph.isolated);
+    ids.reserve(ids.size()+2*graph.size());
     for(const auto& e:graph){
       ids.push_back(e.first);
       ids.push_back(e.second);
@@ -49,7 +51,8 @@ int main(int argc, const char * argv[]){
     unsigned long node, degree, core_edges;
     //An elimination removes d edges and adds at most d choose 2.
     //This rules out impossible counts without materializing the fill.
-    uint64_t min_edges = (ids.size()+1)/2, max_edges = graph.size();
+    //Initially, each edge can account for at most two non-isolated nodes.
+    uint64_t min_edges = (ids.size()-isolated+1)/2, max_edges = graph.size();
     std::string line;
     while(std::getline(file, line)){
       if(!read_row(line, {&node, &degree, &core_edges})){

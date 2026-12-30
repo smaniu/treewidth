@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(treewidth CXX)
+project(treewidth VERSION 2.0.0 LANGUAGES CXX)
 
 # Default to an optimized build when the generator is single-config.
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)

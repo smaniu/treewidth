@@ -13,8 +13,10 @@
 #include "GraphFile.h"
 
 int main(int argc, const char * argv[]){
+  const bool prefix = argc==4&&std::string(argv[1])=="--prefix";
+  if(prefix){ ++argv; --argc; }
   if(argc!=3){
-    std::cerr << "usage: check_order <graph_file> <order_file>" << std::endl;
+    std::cerr << "usage: check_order [--prefix] <graph_file> <order_file>" << std::endl;
     return 1;
   }
   try{
@@ -45,7 +47,16 @@ int main(int argc, const char * argv[]){
     std::vector<uint32_t> position(ids.size(), none);
     std::vector<unsigned long> degrees;
     unsigned long node, degree, core_edges;
-    while(file >> node >> degree >> core_edges){
+    //An elimination removes d edges and adds at most d choose 2.
+    //This rules out impossible counts without materializing the fill.
+    uint64_t min_edges = (ids.size()+1)/2, max_edges = graph.size();
+    std::string line;
+    while(std::getline(file, line)){
+      if(!read_row(line, {&node, &degree, &core_edges})){
+        std::cerr << "error: " << argv[2] << ", line " << degrees.size()+1
+                  << " is not an elimination: node <TAB> degree <TAB> core_edges\n";
+        return 1;
+      }
       const size_t i = index(node);
       if(i==ids.size()||ids[i]!=node||position[i]!=none){
         std::cerr << "error: " << argv[2] << ", line " << degrees.size()+1\
@@ -53,13 +64,33 @@ int main(int argc, const char * argv[]){
           << std::endl;
         return 1;
       }
+      const uint64_t remaining = ids.size()-degrees.size();
+      if(core_edges>remaining*(remaining-1)/2){
+        std::cerr << "error: " << argv[2] << ", line " << degrees.size()+1
+                  << " has too many edges for the remaining nodes\n";
+        return 1;
+      }
+      if(degree>=remaining||degree>core_edges||core_edges<min_edges||core_edges>max_edges){
+        std::cerr << "error: " << argv[2] << ", line " << degrees.size()+1
+                  << " has an impossible degree or edge count\n";
+        return 1;
+      }
+      min_edges = core_edges-degree;
+      const uint64_t d = degree;
+      max_edges = min_edges+(d>1 ? d*(d-1)/2 : 0);
       position[i] = degrees.size();
       degrees.push_back(degree);
     }
-    if(!file.eof()||degrees.empty()){
+    if(file.bad()||!file.eof()||degrees.empty()){
       std::cerr << "error: " << argv[2] << ", line " << degrees.size()+1\
         << " is not an elimination: node <TAB> degree <TAB> core_edges"\
         << std::endl;
+      return 1;
+    }
+    //The writer stops when the remaining nodes fit in its last bag.
+    if(!prefix&&ids.size()-degrees.size()>*std::max_element(degrees.begin(), degrees.end())){
+      std::cerr << "error: incomplete order in " << argv[2]
+                << " (use --prefix to check a partial order)\n";
       return 1;
     }
     //the nodes left at the end come last, in any order: the degrees of the

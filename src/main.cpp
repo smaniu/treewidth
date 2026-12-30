@@ -88,6 +88,7 @@ int lower(int argc, const char * argv[]){
   std::cout << "loading graph..." << std::flush;
   t0 = get_timestamp();
   if(!load_graph(file_name_graph, graph)) return 1;
+  if(!distinct_files({file_name_graph, ss.str()})) return 1;
   std::ofstream filestat(ss.str());
   if(!check_output(filestat, ss.str())) return 1;
   t1 = get_timestamp();
@@ -143,6 +144,7 @@ int upper(int argc, const char * argv[]){
   std::cout << "loading graph..." << std::flush;
   t0 = get_timestamp();
   if(!load_graph(file_name_graph, graph)) return 1;
+  if(!distinct_files({file_name_graph, ss_stat.str(), ss.str()})) return 1;
   //opened before the computation, which can be long
   std::ofstream filestat(ss_stat.str());
   if(!check_output(filestat, ss_stat.str())) return 1;
@@ -197,6 +199,7 @@ int profile(int argc, const char * argv[]){
   std::cout << "loading graph..." << std::flush;
   t0 = get_timestamp();
   if(!load_graph(file_name_graph, graph)) return 1;
+  if(!distinct_files({file_name_graph, ss.str()})) return 1;
   t1 = get_timestamp();
   time_sec = (t1-t0)/(1000.0L*1000.0L);
   std::cout << " done in " << time_sec << " sec."<< std::endl;
@@ -232,10 +235,10 @@ int usage(){
 }
 
 int main(int argc, const char * argv[]) {
-  if(argc<3) return usage();
+  if(argc<3||argc>5) return usage();
   std::string first_arg(argv[1]);
   if(first_arg=="--upper") return upper(argc, argv);
   else if(first_arg=="--lower") return lower(argc, argv);
-  else if(first_arg=="--profile") return profile(argc, argv);
+  else if(first_arg=="--profile"&&argc<=4) return profile(argc, argv);
   return usage();
 }

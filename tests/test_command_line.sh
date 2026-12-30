@@ -111,5 +111,25 @@ if [ -c /dev/full ]; then
   done
 fi
 
+ko usage --upper graph 0 0 extra
+ko usage --lower graph 0 0 extra
+ko usage --profile graph 0 extra
+for mode in upper lower profile; do
+  cp graph "source-$mode"
+  case $mode in
+    upper) suffix=0.0.dec ;;
+    lower) suffix=0.0..lb ;;
+    profile) suffix=0.profile ;;
+  esac
+  ln "source-$mode" "source-$mode.$suffix" || exit 1
+  ko 'different files' "--$mode" "source-$mode"
+  cmp -s graph "source-$mode" || fail "$mode overwrote the graph"
+done
+cp graph pair
+printf 'earlier report\n' >pair.0.0.stat
+ln -s pair.0.0.stat pair.0.0.dec || exit 1
+ko 'different files' --upper pair
+grep -q 'earlier report' pair.0.0.stat || fail "truncated the first output"
+
 [ "$failures" -eq 0 ] && echo "all command line tests passed"
 [ "$failures" -eq 0 ]

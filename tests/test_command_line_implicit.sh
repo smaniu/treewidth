@@ -70,5 +70,51 @@ mkdir other.implicit.profile
 ko 'cannot write' "$profile" other
 ko 'cannot write' "$profile" graph 20 .
 
+# Reject a cut row even when the bytes before it form a complete order.
+cp order cut
+printf '2 1' >>cut
+ko 'is not an elimination' "$check" graph cut
+head -n 1 order >prefix
+ko 'incomplete order' "$check" graph prefix
+ok "$check" --prefix graph prefix
+printf '9 1\n5\n' >split
+ko 'line 1 ' "$check" graph split
+printf '9 1 -1\n' >negative
+ko 'line 1 ' "$check" graph negative
+printf '9 1 5 1\n' >extra
+ko 'line 1 ' "$check" graph extra
+printf '9 1 11\n' >impossible
+ko 'too many edges' "$check" graph impossible
+printf '9 1 0\n' >few
+ko 'impossible degree or edge count' "$check" --prefix graph few
+printf '9 1 5\n1 2 5\n' >added
+ko 'line 2' "$check" --prefix graph added
+printf '9 1 5\n1 2 3\n' >removed
+ko 'line 2' "$check" --prefix graph removed
+printf '9 1 5\r\n' >crlf
+ok "$check" --prefix graph crlf
+printf '9 1 5' >no_newline
+ok "$check" --prefix graph no_newline
+
+# Test aliases before any existing file can be truncated.
+cp graph saved
+cp order earlier
+ko 'different files' "$profile" graph 20 graph
+ln graph hardlink || exit 1
+ko 'different files' "$profile" graph 20 hardlink
+ln -s graph symlink || exit 1
+ko 'different files' "$profile" graph 20 symlink
+cmp -s graph saved || fail "overwrote the input graph"
+ko 'different files' "$profile" graph 20 graph.implicit.profile
+cmp -s graph.implicit.profile expected || fail "overwrote the profile"
+ko 'different files' "$profile" saved 20 ./saved.implicit.profile
+[ ! -e saved.implicit.profile ] || fail "created colliding outputs"
+ln -s saved.implicit.profile dangling || exit 1
+ko 'dangling link' "$profile" saved 20 dangling
+ln -s saved saved.implicit.profile || exit 1
+ko 'different files' "$profile" saved 20 order
+cmp -s order earlier || fail "overwrote the order"
+cmp -s saved graph || fail "overwrote the graph through a symlink"
+
 [ "$failures" -eq 0 ] && echo "all command line tests passed"
 [ "$failures" -eq 0 ]

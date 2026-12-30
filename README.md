@@ -176,9 +176,11 @@ so that the results can differ slightly beyond width 2.
 
 The elimination ordering can be checked by a second program, which computes the
 degrees with another algorithm, from the graph and the ordering alone. Its exit
-status is 1 if a degree is different:
+status is 1 if a degree is different, or if the ordering is incomplete:
 
-    ./check_order <graph_file> <order_file>
+    ./check_order [--prefix] <graph_file> <order_file>
+
+With `--prefix`, the ordering can be incomplete, and only its nodes are checked.
 
 The two largest graphs of the [results](#results) were measured in this way, on
 one thread: DBpedia (31 million edges, a *stored_width* of 100) in 1 h 40 min and

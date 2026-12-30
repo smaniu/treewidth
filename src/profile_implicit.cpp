@@ -37,6 +37,10 @@ int main(int argc, const char * argv[]){
       << " sec." << std::endl;
     //opened before the computation, which can be long
     const std::string file_name_profile = file_name+".implicit.profile";
+    if(argc>3){
+      if(!distinct_files({file_name, file_name_profile, argv[3]})) return 1;
+    }
+    else if(!distinct_files({file_name, file_name_profile})) return 1;
     std::ofstream file_profile(file_name_profile), file_order;
     if(!check_output(file_profile, file_name_profile)) return 1;
     if(argc>3){

@@ -212,7 +212,8 @@ of $10^{20}$ steps.
 
 The *core* is what a partial decomposition leaves (see [Profile](#profile)). Its
 size is its number of edges, fill included, relative to the original graph. Each
-grey line is a graph, and the blue line is their median. The core shrinks to a
+grey line is a graph, and the blue line is their median. The vertical scale is
+logarithmic above 1, where the core is larger than the graph. The core shrinks to a
 small part of the graph for power grids and version histories, but not for
 circuits or social networks.
 
@@ -254,9 +255,9 @@ use the whole formula. Part of the gain on the lower bounds comes from this.
 
 # Datasets
 
-The graphs of the ICDT 2019 paper are available [here][6], except CitHeph, Enron
-and Gnutella, which come from [SNAP][10] (cit-HepPh, email-Enron and
-p2p-Gnutella31), and PowerGrid, which comes from [KONECT][25] (opsahl-powergrid).
+The graphs of the ICDT 2019 paper are available [here][6], except CitHeph, Enron,
+Gnutella and Pa, which come from [SNAP][10] (cit-HepPh, email-Enron,
+p2p-Gnutella31 and roadNet-PA), and PowerGrid, which comes from [KONECT][25] (opsahl-powergrid).
 
 <!-- TODO: link to the graphs that we converted, once they are on Zenodo -->
 
@@ -267,7 +268,7 @@ The other graphs come from the following sources:
 | Relational databases | 20 databases of [BIRD][11]; the samples [Chinook][12], [Northwind][13] and [Sakila][14] |
 | Version histories | the commits of 20 projects, such as [Linux](https://github.com/torvalds/linux), [Rust](https://github.com/rust-lang/rust) and [Git](https://github.com/git/git) |
 | Circuits | [EPFL][15], [ITC'99][16], and ISCAS'85 as distributed with [VTR][17] |
-| SAT formulas | [SATLIB][18]; the formulas of [Mateescu][9], from the [Global Benchmark Database][27] |
+| SAT formulas | [SATLIB][18]; the formulas of [Mateescu][9], from the [Global Benchmark Database][27], and four of them from the [archive of the SAT 2009 competition][31] |
 | Control-flow graphs | [SQLite](https://www.sqlite.org/) 3.50.4 and [Lua](https://www.lua.org/) 5.4.7, compiled with gcc |
 | Power grids | [MATPOWER][19]; bounds of [Zhang][8] |
 | Molecules, proteins | NCI1 and PROTEINS of [TUDataset][20] |
@@ -322,3 +323,4 @@ The source code is provided as-is under an MIT License.
 [28]: <https://doi.org/10.1080/15427951.2016.1182952> "A. B. Adcock, B. D. Sullivan, M. W. Mahoney. Tree Decompositions and Social Graphs. Internet Mathematics 12(5) 2016"
 [29]: <https://doi.org/10.1145/3769788> "M. Liao, Y. Pan, R.-H. Li, G. Wang. Efficient Exact Resistance Distance Computation on Small-Treewidth Graphs: A Labelling Approach. Proceedings of the ACM on Management of Data 3(6) 2025"
 [30]: <https://web.archive.org/web/20231208231849/http://www.diag.uniroma1.it/challenge9/>
+[31]: https://zenodo.org/records/11561225
